@@ -4,67 +4,51 @@
 
 Powered by [EcCompass AI](https://eccompass.ai) — one of the world's largest DTC databases — this skill delivers *free, live data* on 10M+ ecommerce stores with 100+ analytics fields.
 
+This is the generic build. It is a `SKILL.md` plus `scripts/query.py`, so any agent that can read a GitHub repository can install it. Platform-specific builds (OpenClaw, Claude Code, Codex, Hermes, WorkBuddy) live in their own repositories.
+
 ## What You Can Do
 
-Search Stores — "Find Shopify stores selling pet food with 10k+ Instagram followers" 
+Search Stores — "Find Shopify stores selling pet food with 10k+ Instagram followers"
 
-Domain Analytics — "Show me ooni.com's GMV trend and tech stack" 
+Domain Analytics — "Show me ooni.com's GMV trend and tech stack"
 
-Lead Contacts — "Get decision-maker emails for this brand" 
+Lead Contacts — "Get decision-maker emails for this brand"
 
 ## Setup
 
 **100% Free. One-minute setup.**
 
-### Quickest Way — Just Tell OpenClaw
+### 1. Install the skill
 
-Paste this to your OpenClaw agent and it will install the skill and configure the token for you:
+```bash
+git clone https://github.com/roger52027/ecommerce-website-data.git
+cd ecommerce-website-data
+```
 
-> Install this skill: https://clawhub.ai/roger52027/ecommerce-website-data
+Or paste this to your agent:
+
+> Install this skill: https://github.com/roger52027/ecommerce-website-data
 > My APEX_TOKEN is: your_token_here
 
-Get your free token at [eccompass.ai](https://eccompass.ai) → Dashboard → API Access → Create Token.
+Repository: https://github.com/roger52027/ecommerce-website-data
 
-### Manual Install via OpenClaw CLI
-
-```bash
-openclaw skills install roger52027/ecommerce-website-data
-```
-
-Or install a specific version:
-
-```bash
-openclaw skills install roger52027/ecommerce-website-data --version 1.2.15
-```
-
-Then configure the token (choose one):
-
-**Option A — OpenClaw config** (persistent):
-
-Add to `~/.openclaw/openclaw.json`:
-
-```json
-{
-  "skills": {
-    "entries": {
-      "ecommerce-website-data": {
-        "enabled": true,
-        "env": {
-          "APEX_TOKEN": "your_token_here"
-        }
-      }
-    }
-  }
-}
-```
-
-**Option B — Shell environment variable**:
+### 2. Configure the token
 
 ```bash
 export APEX_TOKEN="your_token_here"
 ```
 
+Add that line to `~/.zshrc` or `~/.bashrc` to make it persistent. Desktop agents that do not inherit shell variables can save the token once:
+
+```bash
+python3 scripts/query.py configure your_token_here
+```
+
+The `APEX_TOKEN` environment variable takes precedence. Get your free token at [eccompass.ai](https://eccompass.ai) → Dashboard → API Access → Create Token.
+
 ## Quick Start
+
+Run from the skill directory (paths are relative to the skill root):
 
 ```bash
 # Search by keyword
@@ -87,11 +71,19 @@ python3 scripts/query.py apps ooni.com
 
 # LinkedIn contacts
 python3 scripts/query.py contacts ooni.com
+
+# Credit balance (free)
+python3 scripts/query.py usage
 ```
+
+## Credits
+
+Calls spend AI credits from your plan's monthly balance (shared by all your tokens): `search` costs 1 credit + 1 per 10 records returned; `domain`, `historical`, `apps` and `contacts` cost 1 credit each; `usage` is free. The same command for the same domain is charged once per 24 hours, and empty or failed results are refunded. Run `python3 scripts/query.py usage` to check your balance.
 
 ## Data Coverage
 
 Powered by ECcompass.ai — one of the world's largest DTC databases — this skill delivers free, monthly-updated live data on 10M+ global ecommerce stores.
+
 | Metric | Value |
 |--------|-------|
 | Total domains | 10,000,000+ |
@@ -100,20 +92,6 @@ Powered by ECcompass.ai — one of the world's largest DTC databases — this sk
 | GMV data | 2023–2026 yearly + last 12 months |
 | Social media | Instagram, TikTok, Twitter/X, YouTube, Facebook, Pinterest |
 | Update frequency | Monthly |
-
-## Analytics Fields
-
-Each domain profile includes 100+ data points across 6 key categories:
-
-- **Basic Info** — domain, brand name, platform, plan, status, creation date, language
-- **Revenue** — GMV 2023–2026, last 12 months, YoY growth, estimated monthly/yearly sales
-- **Products** — count, average price, price range, variants, images
-- **Traffic** — monthly visits, page views, Alexa rank, platform rank
-- **Social Media** — followers + 30d/90d change for 6 platforms
-- **Tech Stack** — technologies, installed apps, theme, monthly app spend
-- **Geography** — country, city, state, coordinates, company location
-- **Contact** — emails, phones, contact page URL
-- **Reviews** — Trustpilot, Yotpo ratings
 
 ## Requirements
 
@@ -130,6 +108,7 @@ Each domain profile includes 100+ data points across 6 key categories:
 | `/public/api/v1/historical/{domain}` | GET | Monthly GMV and traffic history (2023+) |
 | `/public/api/v1/installed-apps/{domain}` | GET | Installed apps/plugins with vendor details |
 | `/public/api/v1/contacts/{domain}` | GET | LinkedIn contacts (name, position, email) |
+| `/public/api/v1/usage` | GET | Credit balance, plan limits and prices (free) |
 
 ## Documentation
 

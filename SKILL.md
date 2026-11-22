@@ -1,6 +1,5 @@
 ---
 name: ecommerce-website-data
-version: 1.2.18
 description: >
   Free, instant access to ecommerce data on 10M+ ecommerce stores and
   ecommerce websites. Search Shopify stores, WooCommerce sites, and more.
@@ -12,29 +11,26 @@ description: >
   Triggers: "search ecommerce stores selling pet food",
   "find Shopify stores in US", "ecommerce website data for ooni.com",
   "what apps does X use", "revenue trend for X", "competitor analysis".
-author: eccompass.ai
-website: https://eccompass.ai
 license: Proprietary
-requires:
-  bins:
-    - python3
-  env:
-    - APEX_TOKEN
+metadata:
+  version: 1.3.1
+  author: eccompass.ai
+  website: https://eccompass.ai
 ---
 
 ## **Ecommerce Website Data**
 
-The All-in-One Skill for ecommerce intelligence. 
+The All-in-One Skill for ecommerce intelligence.
 
-Powered by [EcCompass AI](https://eccompass.ai) — one of the world's largest DTC databases — this skill delivers *free, live data* on 10M+ stores with 100+ analytics fields. 
+Powered by [EcCompass AI](https://eccompass.ai) — one of the world's largest DTC databases — this skill delivers *free, live data* on 10M+ stores with 100+ analytics fields.
 
 ## **What You Can Do**
 
-Search Stores — "Find Shopify stores selling pet food with 10k+ Instagram followers" 
+Search Stores — "Find Shopify stores selling pet food with 10k+ Instagram followers"
 
-Domain Analytics — "Show me ooni.com's GMV trend and tech stack" 
+Domain Analytics — "Show me ooni.com's GMV trend and tech stack"
 
-Lead Contacts — "Get decision-maker emails for this brand" 
+Lead Contacts — "Get decision-maker emails for this brand"
 
 
 ## **Data Coverage**
@@ -67,86 +63,103 @@ Cannot do — Access store backend, guarantee exact GMV, provide real-time inven
 
 **100% Free. One-minute setup.**
 
-### Quickest Way — Just Tell OpenClaw
+### Install the skill
 
-Paste this to your OpenClaw agent and it will install the skill and configure the token for you:
+This is the generic build. Any agent that can read a GitHub repo can use it. Clone the repository (its files live at the repo root):
 
-> Install this skill: https://clawhub.ai/roger52027/ecommerce-website-data
+```bash
+git clone https://github.com/roger52027/ecommerce-website-data.git
+cd ecommerce-website-data
+```
+
+Or paste this to the agent and let it install the skill:
+
+> Install this skill: https://github.com/roger52027/ecommerce-website-data
 > My APEX_TOKEN is: your_token_here
 
 Get your free token at [eccompass.ai](https://eccompass.ai) → Dashboard → API Access → Create Token.
 
-### Manual Install via OpenClaw CLI
-
-```bash
-openclaw skills install roger52027/ecommerce-website-data
-```
-
-Then configure the token (choose one):
-
-**Option A — OpenClaw config** (persistent):
-## 
-Add to `~/.openclaw/openclaw.json`:
-
-```json
-{
-  "skills": {
-    "entries": {
-      "ecommerce-website-data": {
-        "enabled": true,
-        "env": {
-          "APEX_TOKEN": "your_token_here"
-        }
-      }
-    }
-  }
-}
-```
-
-**Option B — Shell environment variable**:
+### Configure the token
 
 ```bash
 export APEX_TOKEN="your_token_here"
 ```
 
+Add that line to your shell profile (`~/.zshrc` or `~/.bashrc`) to make it persistent. Desktop agents that do not inherit shell variables can save the token once (stored in `~/.eccompass/token`):
+
+```bash
+python3 scripts/query.py configure your_token_here
+```
+
+The `APEX_TOKEN` environment variable takes precedence over the saved token.
 ## **Quick Start**
 
-**IMPORTANT**: Always use the Python script for API calls. It has the correct base URL and authentication built in.
+**IMPORTANT**: Always use the Python script for API calls. It has the correct base URL and authentication built in. Run the commands from this skill's directory (paths are relative to the skill root).
 
 ```bash
 # Search by keyword
-python3 {baseDir}/scripts/query.py search "pet food"
+python3 scripts/query.py search "pet food"
 
 # Search with filters
-python3 {baseDir}/scripts/query.py search "coffee" --country CN --platform shopify
+python3 scripts/query.py search "coffee" --country CN --platform shopify
 
 # Filter only (no keyword)
-python3 {baseDir}/scripts/query.py search --country US --platform shopify --min-gmv 1000000
+python3 scripts/query.py search --country US --platform shopify --min-gmv 1000000
 
 # Search with range filters and sorting
-python3 {baseDir}/scripts/query.py search "fashion" --min-instagram 10000 --sort gmvLast12month
+python3 scripts/query.py search "fashion" --min-instagram 10000 --sort gmvLast12month
 
 # Find stores that have a TikTok page
-python3 {baseDir}/scripts/query.py search --platform shopline --exists tiktokUrl
+python3 scripts/query.py search --platform shopline --exists tiktokUrl
 
 # Find stores with both email and TikTok presence
-python3 {baseDir}/scripts/query.py search --country US --exists tiktokUrl,emails
+python3 scripts/query.py search --country US --exists tiktokUrl,emails
 
 # Get full analytics for a domain
-python3 {baseDir}/scripts/query.py domain ooni.com
+python3 scripts/query.py domain ooni.com
 
 # Export as JSON
-python3 {baseDir}/scripts/query.py domain ooni.com --json
+python3 scripts/query.py domain ooni.com --json
 
 # Get historical GMV and traffic data
-python3 {baseDir}/scripts/query.py historical ooni.com
+python3 scripts/query.py historical ooni.com
 
 # Get installed apps/plugins
-python3 {baseDir}/scripts/query.py apps ooni.com
+python3 scripts/query.py apps ooni.com
 
 # Get LinkedIn contacts
-python3 {baseDir}/scripts/query.py contacts ooni.com
+python3 scripts/query.py contacts ooni.com
+
+# Check remaining credits, plan limits and prices (free)
+python3 scripts/query.py usage
+
+# Estimate the cost of a search before running it (free, no API call)
+python3 scripts/query.py search "pet food" --size 10 --estimate
 ```
+
+## **Credits & Cost**
+
+Every call is billed in **credits** from the user's monthly AI credit balance (shared by all of the user's tokens). Credits are precious — spend them deliberately.
+
+| Command / Endpoint | Cost |
+| :--- | :--- |
+| `search` | 1 credit + 1 per 10 records returned (10 records = 2 credits, 100 records = 11 credits) |
+| `domain`, `historical`, `apps`, `contacts` | 1 credit each |
+| `usage` | Free |
+
+- The same command for the same domain is charged **once per 24 hours** — re-running it is free, so reuse earlier results.
+- Searches that return 0 records, not-found domains and failed calls are **refunded**.
+- Each plan caps the search page size and how deep you can page (`page × size`). Run `usage` to see the limits.
+
+Rules for the agent:
+
+1. Default to `--size 10` and the first page only. Only fetch more pages when the user explicitly asks for more results.
+2. Before any bulk task (many domains, many pages, or "all stores that…"), run `usage` and `--estimate`, tell the user the expected credit cost, and ask for confirmation.
+3. Narrow searches with filters (`--country`, `--platform`, `--min-gmv`, `--exists`, …) instead of paging through large result sets. Never loop over pages to export the database.
+4. If a call fails with **HTTP 429**, stop. If the message says credits are exhausted, tell the user how many credits remain and when they reset, and suggest upgrading at https://eccompass.ai/pricing. If it is a rate limit, wait for the `Retry-After` seconds before retrying once — do not retry in a loop.
+5. Any other non-200 response is an error, not an empty result. Read the `message` field. Authentication failures (401/403) look like `{"success":false,"code":401,"message":"..."}`. Other errors (400, 500, and 429) look like `{"status":400,"timestamp":...,"message":"..."}`.
+6. After each call the script prints the credits charged and remaining (to stderr). Mention the remaining balance when it is running low.
+7. An empty installed-apps or contacts list does not prove the store has none. Confirm the domain with `domain` first. A misspelled or unknown domain also returns an empty list.
 
 ## **API Base URL**
 
@@ -170,12 +183,12 @@ curl -X POST https://api.eccompass.ai/public/api/v1/search \
   -H "Content-Type: application/json" \
   -d '{
     "keyword": "coffee",
-    "filters": { "countryCode4": "CN", "platform": "shopify" },
+    "filters": { "countryCode": "CN", "platform": "shopify" },
     "ranges": { "gmvLast12month": { "min": 100000 } },
     "sortField": "gmvLast12month",
     "sortOrder": "desc",
     "page": 1,
-    "size": 20
+    "size": 10
   }'
 ```
 
@@ -198,13 +211,13 @@ Filters are case-insensitive and support both single values and arrays (OR logic
 {"keyword": "energy drink", "filters": {"region": ["Europe", "Africa"]}}
 
 // App/plugin filter
-{"filters": {"countryCode4": "US", "installedApps": "klaviyo"}}
+{"filters": {"countryCode": "US", "installedApps": "klaviyo"}}
 ```
 
 ### **Complete Field Reference**
 
 Geography (Keyword, for filters):
-`countryCode4`, `countryCode`, `countryCode2`, `countryCode3`, `city`, `state`, `region`, `subregion`, `zip`, `streetAddress`, `latitude`, `longitude`, `companyLocation`(Text)
+`countryCode`, `countryCode2`, `countryCode3`, `city`, `state`, `region`, `subregion`, `zip`, `streetAddress`, `latitude`, `longitude`, `companyLocation`(Text)
 
 Platform & Store (Keyword, for filters):
 `platform`, `plan`, `status`, `platformDomain`, `lastPlatform`, `lastPlan`, `lastPlatformChanged`, `lastPlanChanged`, `created`, `languageCode`, `currency`, `salesChannels`
@@ -249,6 +262,8 @@ Growth (Double, for ranges):
 - "Has TikTok" / "Has Email Address" → use `exists`: `{"exists": ["tiktokUrl"]}` or `{"exists": ["emails"]}`
 - Monthly GMV → use `estimatedMonthlySales` range directly, or `gmvLast12month` (annual)
 
+The response includes a `meta` object (`creditsCharged`, `creditsRemaining`, `resetAt`, `deduped`) and `X-Credits-Charged` / `X-Credits-Remaining` / `X-Credits-Reset` headers.
+
 ### **2. Domain Analytics —** `GET https://api.eccompass.ai/public/api/v1/domain/{domain}`
 
 Full URL: `https://api.eccompass.ai/public/api/v1/domain/{domain}` (GET)
@@ -273,7 +288,7 @@ Returns monthly GMV, UV, PV, and average price data from 2023 onwards. Use when 
 curl -H "APEX_TOKEN: $APEX_TOKEN" https://api.eccompass.ai/public/api/v1/installed-apps/ooni.com
 ```
 
-Returns the list of apps/plugins installed on a store with details: name, rating, install count, vendor info, pricing plans. Use when the user asks "what apps does X use" or "which plugins are installed".
+Returns the list of apps/plugins installed on a store with details: name, rating, install count, vendor info, pricing plans. Use when the user asks "what apps does X use" or "which plugins are installed". An empty list also means the domain was not found in this dataset — confirm with `domain` before saying the store has no apps.
 
 ### **5. LinkedIn Contacts —** `GET https://api.eccompass.ai/public/api/v1/contacts/{domain}`
 
@@ -281,7 +296,15 @@ Returns the list of apps/plugins installed on a store with details: name, rating
 curl -H "APEX_TOKEN: $APEX_TOKEN" https://api.eccompass.ai/public/api/v1/contacts/ooni.com
 ```
 
-Returns verified LinkedIn contacts for a domain's company: name, position, email, LinkedIn profile URL. Use for lead generation, decision-maker lookup, or outreach.
+Returns verified LinkedIn contacts for a domain's company: name, position, email, and `sourcePage` (LinkedIn page URL). Use for lead generation, decision-maker lookup, or outreach. An empty list also means the domain was not found — confirm with `domain` before saying the company has no contacts.
+
+### **6. Usage —** `GET https://api.eccompass.ai/public/api/v1/usage`
+
+```bash
+curl -H "APEX_TOKEN: $APEX_TOKEN" https://api.eccompass.ai/public/api/v1/usage
+```
+
+Free. Returns the plan, credit balance (`limit`, `used`, `remaining`, `resetAt`), limits (requests per minute/hour/day, `maxPageSize`, `maxResultDepth`) and the live credit cost of every endpoint.
 
 ## **Requirements**
 

@@ -160,11 +160,11 @@ curl -X POST https://api.eccompass.ai/public/api/v1/search \
   -H "Content-Type: application/json" \
   -d '{
     "keyword": "coffee",
-    "filters": {"countryCode4": "CN", "platform": "shopify"},
+    "filters": {"countryCode": "CN", "platform": "shopify"},
     "ranges": {"gmvLast12month": {"min": 100000}},
     "sortField": "gmvLast12month",
     "sortOrder": "desc",
     "page": 1,
-    "size": 20
+    "size": 10
   }'
 ```

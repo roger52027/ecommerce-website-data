@@ -22,15 +22,27 @@ All endpoints return:
 }
 ```
 
-Error response:
+Authentication failures (HTTP 401 / 403) use this body:
 
 ```json
 {
   "success": false,
-  "code": 400,
-  "message": "Domain not found"
+  "code": 401,
+  "message": "Invalid Access Token"
 }
 ```
+
+Other errors (HTTP 400, 500, and 429) use this body. There is no `success` field. Read `message`, and treat any non-200 response as a failure rather than an empty result.
+
+```json
+{
+  "status": 400,
+  "timestamp": 1710000000000,
+  "message": "Domain not found: ooni.com"
+}
+```
+
+HTTP 429 is either a rate limit (`Retry-After` header is set) or credits exhausted (no `Retry-After`).
 
 ---
 
@@ -55,7 +67,7 @@ Content-Type: application/json
 | `sortField` | string | No | Field name to sort by (camelCase) |
 | `sortOrder` | string | No | `asc` or `desc` (default: desc) |
 | `page` | int | No | Page number, starts from 1 (default: 1) |
-| `size` | int | No | Results per page, max 100 (default: 20) |
+| `size` | int | No | Results per page (default: 10). Capped by the plan `maxPageSize`; `page × size` may not exceed the plan `maxResultDepth` (see `GET /public/api/v1/usage`). Cost: 1 credit + 1 per 10 records returned |
 
 ### All Available Fields
 
@@ -65,8 +77,7 @@ All fields below can be used in `filters`, `ranges` (numeric only), or `exists`.
 
 | Field | Description |
 |-------|-------------|
-| `countryCode4` | Primary country code (US, CN, GB, etc.) — **most commonly used** |
-| `countryCode` | Country code (alternative) |
+| `countryCode` | Country code to filter on (US, CN, GB, etc.) |
 | `countryCode2` | 2-letter country code |
 | `countryCode3` | 3-letter country code |
 | `region` | Continent (Europe, Africa, Asia, Americas, Oceania) |
@@ -214,14 +225,14 @@ Single-value filter:
 {
   "keyword": "coffee",
   "filters": {
-    "countryCode4": "CN",
+    "countryCode": "CN",
     "platform": "shopify"
   },
   "ranges": { "gmvLast12month": { "min": 100000 } },
   "sortField": "gmvLast12month",
   "sortOrder": "desc",
   "page": 1,
-  "size": 20
+  "size": 10
 }
 ```
 
@@ -264,7 +275,7 @@ Exists filter (field must be present):
 | `title` | string | Website title |
 | `description` | string | Website description |
 | `categories` | string | Product categories |
-| `countryCode4` | string | Country code (US / CN / GB, etc.) |
+| `countryCode` | string | Country code (US / CN / GB, etc.) |
 | `platform` | string | E-commerce platform (shopify / woocommerce, etc.) |
 | `estimatedMonthlySales` | long | Estimated monthly GMV (USD) |
 | `gmv2023` | long | 2023 GMV (USD) |
@@ -288,7 +299,7 @@ Exists filter (field must be present):
         "title": "Example Coffee Shop",
         "description": "Premium coffee beans...",
         "categories": "Food & Drink",
-        "countryCode4": "CN",
+        "countryCode": "CN",
         "platform": "shopify",
         "estimatedMonthlySales": 500000,
         "gmv2023": 4500000,
@@ -301,7 +312,7 @@ Exists filter (field must be present):
     ],
     "total": 8,
     "page": 1,
-    "size": 20,
+    "size": 10,
     "totalPages": 1
   }
 }
@@ -339,8 +350,7 @@ APEX_TOKEN: <your_token>
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `countryCode4` | string | Primary country code (US / CN / GB) |
-| `countryCode` | string | Country code |
+| `countryCode` | string | Country code (US / CN / GB) |
 | `city` | string | City |
 | `state` | string | State / province |
 | `region` | string | Region |
@@ -487,7 +497,7 @@ APEX_TOKEN: <your_token>
 
 ### Response
 
-`data` is an array of installed app objects. `total` is the count.
+`data` is an array of installed app objects. `total` is the count. An empty list is also returned when the domain is not in this dataset; confirm with `GET /domain/{domain}` before concluding the store has no apps.
 
 ### Fields in Each App
 
@@ -528,7 +538,7 @@ APEX_TOKEN: <your_token>
 | Field | Type | Description |
 |-------|------|-------------|
 | `domain` | string | Domain name |
-| `contacts` | array | List of LinkedIn contacts |
+| `contacts` | array | List of LinkedIn contacts. Empty when the company has no contacts and also when the domain is unknown; confirm with `GET /domain/{domain}` first |
 | `total` | int | Number of contacts |
 
 ### Fields in Each Contact
@@ -549,7 +559,7 @@ APEX_TOKEN: <your_token>
 
 `shopify` / `woocommerce` / `magento` / `bigcommerce` / `wix` / `squarespace` / `shopline` / `shoplazza` / `custom`
 
-## Common Country Codes (countryCode4)
+## Common Country Codes (countryCode)
 
 | Code | Country |
 |------|---------|
