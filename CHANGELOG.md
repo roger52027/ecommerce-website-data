@@ -11,6 +11,9 @@ All notable changes to this skill will be documented in this file.
 
 ### Changed
 - `apps <domain>` still returns apps installed on a store; marketplace lookup uses the new `app-*` commands
+- `app-list` accepts `category` and `keyword` together and searches inside that category
+- App list records include rating, review count, categories and pricing text
+- CLI prints full app IDs and category names; `--page` and `--size` must be >= 1
 
 ## [1.3.1] - 2026-11-22
 

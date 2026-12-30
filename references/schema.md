@@ -544,8 +544,9 @@ APEX_TOKEN: <your_token>
 ### Request
 
 ```
-GET https://api.eccompass.ai/public/api/v1/apps?category=Email%20Marketing&page=1&size=10
+GET https://api.eccompass.ai/public/api/v1/apps?category=email%20marketing&page=1&size=10
 GET https://api.eccompass.ai/public/api/v1/apps?keyword=klaviyo&page=1&size=10
+GET https://api.eccompass.ai/public/api/v1/apps?category=email%20marketing&keyword=klaviyo&page=1&size=10
 APEX_TOKEN: <your_token>
 ```
 
@@ -553,10 +554,10 @@ APEX_TOKEN: <your_token>
 |-------|------|----------|-------------|
 | `category` | string | One of category/keyword | Category name from `/apps/categories` |
 | `keyword` | string | One of category/keyword | Full-text search on name and description. Each word needs 3+ characters |
-| `page` | int | No | Page number, starts at 1 (default: 1) |
-| `size` | int | No | Results per page (default: 10). Capped by the plan `maxPageSize`; `page × size` may not exceed `maxResultDepth`. Cost: 1 credit + 1 per 10 records returned |
+| `page` | int | No | Page number, starts at 1 (default: 1). Values below 1 return HTTP 400 |
+| `size` | int | No | Results per page (default: 10). Values below 1 return HTTP 400. Capped by the plan `maxPageSize`; `page × size` may not exceed `maxResultDepth`. Cost: 1 credit + 1 per 10 records returned |
 
-When both `category` and `keyword` are sent, the keyword search is used.
+When both `category` and `keyword` are sent, the keyword search is limited to that category.
 
 ### `data` Structure
 
@@ -578,6 +579,10 @@ When both `category` and `keyword` are sent, the keyword search is used.
 | `developer` | string | Vendor / developer name |
 | `url` | string | App store listing URL |
 | `description` | string | Short description |
+| `rating` | string | Average rating |
+| `reviewCount` | int | Number of reviews |
+| `categories` | string | Category JSON array |
+| `pricingText` | string | Pricing summary |
 
 ---
 
@@ -586,7 +591,7 @@ When both `category` and `keyword` are sent, the keyword search is used.
 ### Request
 
 ```
-GET https://api.eccompass.ai/public/api/v1/apps/klaviyo-email-marketing
+GET https://api.eccompass.ai/public/api/v1/apps/1.klaviyo-email-marketing
 APEX_TOKEN: <your_token>
 ```
 
@@ -623,7 +628,7 @@ URL-encode the app ID. Unknown IDs return HTTP 404.
 ### Request
 
 ```
-GET https://api.eccompass.ai/public/api/v1/apps/klaviyo-email-marketing/install-history
+GET https://api.eccompass.ai/public/api/v1/apps/1.klaviyo-email-marketing/install-history
 APEX_TOKEN: <your_token>
 ```
 

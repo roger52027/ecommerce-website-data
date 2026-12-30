@@ -131,10 +131,10 @@ python3 scripts/query.py apps ooni.com
 
 # App marketplace analytics
 python3 scripts/query.py app-categories
-python3 scripts/query.py app-list --category "Email Marketing"
+python3 scripts/query.py app-list --category "email marketing"
 python3 scripts/query.py app-list --keyword klaviyo
-python3 scripts/query.py app-detail klaviyo-email-marketing
-python3 scripts/query.py app-history klaviyo-email-marketing
+python3 scripts/query.py app-detail 1.klaviyo-email-marketing
+python3 scripts/query.py app-history 1.klaviyo-email-marketing
 
 # Get LinkedIn contacts
 python3 scripts/query.py contacts ooni.com
@@ -315,12 +315,12 @@ curl -H "APEX_TOKEN: $APEX_TOKEN" \
   "https://api.eccompass.ai/public/api/v1/apps?keyword=klaviyo&page=1&size=10"
 ```
 
-`category` or `keyword` is required. `page` starts at 1. Keyword search needs at least one word of 3+ characters. Use the returned `id` with `app-detail` and `app-history`.
+`category` or `keyword` is required. When both are sent, keyword search is limited to that category. `page` starts at 1. Invalid `page` or `size` returns 400. Keyword search needs at least one word of 3+ characters. Use the returned `id` with `app-detail` and `app-history`.
 
 ### **7. App Detail —** `GET https://api.eccompass.ai/public/api/v1/apps/{appId}`
 
 ```bash
-curl -H "APEX_TOKEN: $APEX_TOKEN" https://api.eccompass.ai/public/api/v1/apps/klaviyo-email-marketing
+curl -H "APEX_TOKEN: $APEX_TOKEN" https://api.eccompass.ai/public/api/v1/apps/1.klaviyo-email-marketing
 ```
 
 Returns description, pricing, rating, installs and vendor for one app.
@@ -329,7 +329,7 @@ Returns description, pricing, rating, installs and vendor for one app.
 
 ```bash
 curl -H "APEX_TOKEN: $APEX_TOKEN" \
-  https://api.eccompass.ai/public/api/v1/apps/klaviyo-email-marketing/install-history
+  https://api.eccompass.ai/public/api/v1/apps/1.klaviyo-email-marketing/install-history
 ```
 
 Returns monthly install counts, oldest month first.

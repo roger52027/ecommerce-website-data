@@ -11,10 +11,10 @@ Usage:
   python3 query.py historical ooni.com
   python3 query.py apps ooni.com
   python3 query.py app-categories
-  python3 query.py app-list --category "Email Marketing"
+  python3 query.py app-list --category "email marketing"
   python3 query.py app-list --keyword klaviyo
-  python3 query.py app-detail klaviyo-email-marketing
-  python3 query.py app-history klaviyo-email-marketing
+  python3 query.py app-detail 1.klaviyo-email-marketing
+  python3 query.py app-history 1.klaviyo-email-marketing
   python3 query.py contacts ooni.com
   python3 query.py usage
   python3 query.py configure <token>
@@ -385,7 +385,7 @@ def cmd_app_categories(args):
     print(f"{'#':<4} {'Category':<40} {'Apps':<10}")
     print("-" * 56)
     for i, item in enumerate(categories, 1):
-        name = (item.get("category") or "")[:39]
+        name = item.get("category") or ""
         count = fmt_num(item.get("appsCount"))
         print(f"{i:<4} {name:<40} {count:<10}")
     if not categories:
@@ -396,6 +396,12 @@ def cmd_app_categories(args):
 def cmd_app_list(args):
     if not args.category and not args.keyword:
         print("Error: provide --category, --keyword, or both.", file=sys.stderr)
+        sys.exit(1)
+    if args.page < 1:
+        print("Error: --page must be >= 1.", file=sys.stderr)
+        sys.exit(1)
+    if args.size < 1:
+        print("Error: --size must be >= 1.", file=sys.stderr)
         sys.exit(1)
     if args.estimate:
         print(f"Estimated cost: up to {estimate_search_cost(args.size)} credits for page {args.page} "
@@ -431,14 +437,16 @@ def cmd_app_list(args):
     if args.category:
         label_parts.append(f"category='{args.category}'")
     print(f"\nApps: {' | '.join(label_parts)} | {total} results | page {page}/{total_pages}\n")
-    print(f"{'#':<4} {'App ID':<32} {'Name':<28} {'Installs':<10} {'Platform':<10}")
+    print(f"{'#':<4} {'Installs':<10} {'Platform':<10} {'Rating':<8} App")
     print("-" * 88)
     for i, app in enumerate(records, (page - 1) * size + 1):
-        app_id = (app.get("id") or "")[:31]
-        name = (app.get("name") or "")[:27]
+        app_id = app.get("id") or ""
+        name = app.get("name") or ""
         installs = fmt_num(app.get("installs"))
         platform = app.get("platform") or ""
-        print(f"{i:<4} {app_id:<32} {name:<28} {installs:<10} {platform:<10}")
+        rating = app.get("rating") or ""
+        print(f"{i:<4} {installs:<10} {platform:<10} {str(rating):<8} {name}")
+        print(f"     ID: {app_id}")
         developer = app.get("developer") or ""
         if developer:
             print(f"     Developer: {developer}")
@@ -685,7 +693,7 @@ def main():
     p_app_cats = sub.add_parser("app-categories", help="List app-store categories")
     p_app_cats.add_argument("--json", action="store_true", help="Output raw JSON response")
 
-    p_app_list = sub.add_parser("app-list", help="List or search apps by category or keyword")
+    p_app_list = sub.add_parser("app-list", help="List or search apps by category, keyword, or both")
     p_app_list.add_argument("--category", help="Category name from app-categories")
     p_app_list.add_argument("--keyword", help="Full-text search on app name and description")
     p_app_list.add_argument("--page", type=int, default=1, help="Page number (default: 1)")
@@ -696,11 +704,11 @@ def main():
     p_app_list.add_argument("--json", action="store_true", help="Output raw JSON response")
 
     p_app_detail = sub.add_parser("app-detail", help="Get app analytics for one app ID")
-    p_app_detail.add_argument("app_id", help="App ID, e.g. klaviyo-email-marketing")
+    p_app_detail.add_argument("app_id", help="App ID, e.g. 1.klaviyo-email-marketing")
     p_app_detail.add_argument("--json", action="store_true", help="Output raw JSON response")
 
     p_app_history = sub.add_parser("app-history", help="Get monthly install history for one app")
-    p_app_history.add_argument("app_id", help="App ID, e.g. klaviyo-email-marketing")
+    p_app_history.add_argument("app_id", help="App ID, e.g. 1.klaviyo-email-marketing")
     p_app_history.add_argument("--json", action="store_true", help="Output raw JSON response")
 
     p_contacts = sub.add_parser("contacts", help="Get LinkedIn contacts for a domain")

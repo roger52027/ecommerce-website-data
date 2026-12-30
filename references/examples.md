@@ -158,9 +158,9 @@ List categories, search for an app, then pull detail and install history:
 
 ```bash
 python3 scripts/query.py app-categories
-python3 scripts/query.py app-list --keyword klaviyo --size 10
-python3 scripts/query.py app-detail klaviyo-email-marketing
-python3 scripts/query.py app-history klaviyo-email-marketing
+python3 scripts/query.py app-list --category "email marketing" --keyword klaviyo --size 10
+python3 scripts/query.py app-detail 1.klaviyo-email-marketing
+python3 scripts/query.py app-history 1.klaviyo-email-marketing
 ```
 
 `apps ooni.com` is different: it returns plugins installed on that store.

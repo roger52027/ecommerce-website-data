@@ -71,7 +71,7 @@ python3 scripts/query.py apps ooni.com
 
 # App marketplace analytics
 python3 scripts/query.py app-list --keyword klaviyo
-python3 scripts/query.py app-detail klaviyo-email-marketing
+python3 scripts/query.py app-detail 1.klaviyo-email-marketing
 
 # LinkedIn contacts
 python3 scripts/query.py contacts ooni.com
