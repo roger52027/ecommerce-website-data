@@ -152,7 +152,20 @@ python3 scripts/query.py domain everlane.com --json > everlane.json
 python3 scripts/query.py domain reformation.com --json > reformation.json
 ```
 
-## Example 9: Direct API Call (curl)
+## Example 9: App Marketplace Analytics
+
+List categories, search for an app, then pull detail and install history:
+
+```bash
+python3 scripts/query.py app-categories
+python3 scripts/query.py app-list --keyword klaviyo --size 10
+python3 scripts/query.py app-detail klaviyo-email-marketing
+python3 scripts/query.py app-history klaviyo-email-marketing
+```
+
+`apps ooni.com` is different: it returns plugins installed on that store.
+
+## Example 10: Direct API Call (curl)
 
 ```bash
 curl -X POST https://api.eccompass.ai/public/api/v1/search \

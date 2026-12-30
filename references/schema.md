@@ -524,7 +524,122 @@ APEX_TOKEN: <your_token>
 
 ---
 
-## 5. LinkedIn Contacts — `GET https://api.eccompass.ai/public/api/v1/contacts/{domain}`
+## 5. App Categories — `GET https://api.eccompass.ai/public/api/v1/apps/categories`
+
+### Request
+
+```
+GET https://api.eccompass.ai/public/api/v1/apps/categories
+APEX_TOKEN: <your_token>
+```
+
+### Response
+
+`data` is an array of `{ category, appsCount }`. `total` is the number of categories.
+
+---
+
+## 6. List or Search Apps — `GET https://api.eccompass.ai/public/api/v1/apps`
+
+### Request
+
+```
+GET https://api.eccompass.ai/public/api/v1/apps?category=Email%20Marketing&page=1&size=10
+GET https://api.eccompass.ai/public/api/v1/apps?keyword=klaviyo&page=1&size=10
+APEX_TOKEN: <your_token>
+```
+
+| Param | Type | Required | Description |
+|-------|------|----------|-------------|
+| `category` | string | One of category/keyword | Category name from `/apps/categories` |
+| `keyword` | string | One of category/keyword | Full-text search on name and description. Each word needs 3+ characters |
+| `page` | int | No | Page number, starts at 1 (default: 1) |
+| `size` | int | No | Results per page (default: 10). Capped by the plan `maxPageSize`; `page × size` may not exceed `maxResultDepth`. Cost: 1 credit + 1 per 10 records returned |
+
+When both `category` and `keyword` are sent, the keyword search is used.
+
+### `data` Structure
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `records` | array | App list |
+| `total` | int | Total matching apps |
+| `page` | int | Current page |
+| `size` | int | Page size after plan cap |
+
+### Fields in Each Record
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | string | App ID for detail and history calls |
+| `name` | string | App name |
+| `installs` | int | Install count |
+| `platform` | string | Platform (shopify, etc.) |
+| `developer` | string | Vendor / developer name |
+| `url` | string | App store listing URL |
+| `description` | string | Short description |
+
+---
+
+## 7. App Detail — `GET https://api.eccompass.ai/public/api/v1/apps/{appId}`
+
+### Request
+
+```
+GET https://api.eccompass.ai/public/api/v1/apps/klaviyo-email-marketing
+APEX_TOKEN: <your_token>
+```
+
+URL-encode the app ID. Unknown IDs return HTTP 404.
+
+### Fields in `data`
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | string | App ID |
+| `name` | string | App name |
+| `url` | string | App store listing URL |
+| `developer` | string | Vendor name |
+| `developerUrl` | string | Vendor profile URL |
+| `developerEmail` | string | Vendor email |
+| `developerWebsite` | string | Vendor website |
+| `developerAddress` | string | Vendor address |
+| `categories` | string | Category list |
+| `description` | string | Short description |
+| `descriptionFull` | string | Full description |
+| `pricing` / `pricingText` | string | Pricing plans |
+| `reviewCount` | int | Number of reviews |
+| `rating` | string | Average rating |
+| `installs` | int | Install count |
+| `platform` | string | Platform |
+| `state` | string | Listing state |
+| `appCreatedAt` | string | App creation time |
+| `updatedAt` | string | Last update time |
+
+---
+
+## 8. App Install History — `GET https://api.eccompass.ai/public/api/v1/apps/{appId}/install-history`
+
+### Request
+
+```
+GET https://api.eccompass.ai/public/api/v1/apps/klaviyo-email-marketing/install-history
+APEX_TOKEN: <your_token>
+```
+
+### `data` Structure
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `appId` | string | App ID |
+| `records` | array | Monthly points, oldest first |
+| `total` | int | Number of months |
+
+Each record: `weekMonth` (string), `name` (string), `installs` (int).
+
+---
+
+## 9. LinkedIn Contacts — `GET https://api.eccompass.ai/public/api/v1/contacts/{domain}`
 
 ### Request
 

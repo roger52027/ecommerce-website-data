@@ -2,6 +2,16 @@
 
 All notable changes to this skill will be documented in this file.
 
+## [1.4.0] - 2026-12-30
+
+### Added
+- App Analytics endpoints: categories, list/search, detail, and monthly install history
+- CLI commands: `app-categories`, `app-list`, `app-detail`, `app-history`
+- `app-list --estimate` to preview list/search credit cost without calling the API
+
+### Changed
+- `apps <domain>` still returns apps installed on a store; marketplace lookup uses the new `app-*` commands
+
 ## [1.3.1] - 2026-11-22
 
 ### Added

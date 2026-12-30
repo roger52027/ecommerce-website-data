@@ -13,7 +13,7 @@ description: >
   "what apps does X use", "revenue trend for X", "competitor analysis".
 license: Proprietary
 metadata:
-  version: 1.3.1
+  version: 1.4.0
   author: eccompass.ai
   website: https://eccompass.ai
 ---
@@ -31,6 +31,8 @@ Search Stores — "Find Shopify stores selling pet food with 10k+ Instagram foll
 Domain Analytics — "Show me ooni.com's GMV trend and tech stack"
 
 Lead Contacts — "Get decision-maker emails for this brand"
+
+App Analytics — "Show me Klaviyo's installs, pricing and category ranking"
 
 
 ## **Data Coverage**
@@ -55,7 +57,7 @@ Contact verification — All emails and LinkedIn profiles have been verified.
 
 ## **Scope**
 
-Can do — Store discovery, single-store analytics, competitor lookup, tech stack detection, contact extraction
+Can do — Store discovery, single-store analytics, competitor lookup, tech stack detection, app marketplace analytics, contact extraction
 
 Cannot do — Access store backend, guarantee exact GMV, provide real-time inventory or pricing, execute outreach campaigns.
 
@@ -124,8 +126,15 @@ python3 scripts/query.py domain ooni.com --json
 # Get historical GMV and traffic data
 python3 scripts/query.py historical ooni.com
 
-# Get installed apps/plugins
+# Get installed apps/plugins on a store
 python3 scripts/query.py apps ooni.com
+
+# App marketplace analytics
+python3 scripts/query.py app-categories
+python3 scripts/query.py app-list --category "Email Marketing"
+python3 scripts/query.py app-list --keyword klaviyo
+python3 scripts/query.py app-detail klaviyo-email-marketing
+python3 scripts/query.py app-history klaviyo-email-marketing
 
 # Get LinkedIn contacts
 python3 scripts/query.py contacts ooni.com
@@ -143,18 +152,19 @@ Every call is billed in **credits** from the user's monthly AI credit balance (s
 
 | Command / Endpoint | Cost |
 | :--- | :--- |
-| `search` | 1 credit + 1 per 10 records returned (10 records = 2 credits, 100 records = 11 credits) |
-| `domain`, `historical`, `apps`, `contacts` | 1 credit each |
+| `search`, `app-list` | 1 credit + 1 per 10 records returned (10 records = 2 credits, 100 records = 11 credits) |
+| `domain`, `historical`, `apps`, `contacts`, `app-categories`, `app-detail`, `app-history` | 1 credit each |
 | `usage` | Free |
 
-- The same command for the same domain is charged **once per 24 hours** — re-running it is free, so reuse earlier results.
-- Searches that return 0 records, not-found domains and failed calls are **refunded**.
-- Each plan caps the search page size and how deep you can page (`page × size`). Run `usage` to see the limits.
+- The same command for the same domain or app is charged **once per 24 hours** — re-running it is free, so reuse earlier results.
+- Searches that return 0 records, not-found domains or apps, and failed calls are **refunded**.
+- Each plan caps the search/list page size and how deep you can page (`page × size`). Run `usage` to see the limits.
+- `apps <domain>` is the store's installed plugins. Marketplace lookup uses `app-categories`, `app-list`, `app-detail` and `app-history`.
 
 Rules for the agent:
 
 1. Default to `--size 10` and the first page only. Only fetch more pages when the user explicitly asks for more results.
-2. Before any bulk task (many domains, many pages, or "all stores that…"), run `usage` and `--estimate`, tell the user the expected credit cost, and ask for confirmation.
+2. Before any bulk task (many domains, many apps, many pages, or "all stores that…"), run `usage` and `--estimate`, tell the user the expected credit cost, and ask for confirmation.
 3. Narrow searches with filters (`--country`, `--platform`, `--min-gmv`, `--exists`, …) instead of paging through large result sets. Never loop over pages to export the database.
 4. If a call fails with **HTTP 429**, stop. If the message says credits are exhausted, tell the user how many credits remain and when they reset, and suggest upgrading at https://eccompass.ai/pricing. If it is a rate limit, wait for the `Retry-After` seconds before retrying once — do not retry in a loop.
 5. Any other non-200 response is an error, not an empty result. Read the `message` field. Authentication failures (401/403) look like `{"success":false,"code":401,"message":"..."}`. Other errors (400, 500, and 429) look like `{"status":400,"timestamp":...,"message":"..."}`.
@@ -290,7 +300,41 @@ curl -H "APEX_TOKEN: $APEX_TOKEN" https://api.eccompass.ai/public/api/v1/install
 
 Returns the list of apps/plugins installed on a store with details: name, rating, install count, vendor info, pricing plans. Use when the user asks "what apps does X use" or "which plugins are installed". An empty list also means the domain was not found in this dataset — confirm with `domain` before saying the store has no apps.
 
-### **5. LinkedIn Contacts —** `GET https://api.eccompass.ai/public/api/v1/contacts/{domain}`
+### **5. App Categories —** `GET https://api.eccompass.ai/public/api/v1/apps/categories`
+
+```bash
+curl -H "APEX_TOKEN: $APEX_TOKEN" https://api.eccompass.ai/public/api/v1/apps/categories
+```
+
+Returns every app-store category and its app count. Use a category name with `app-list`.
+
+### **6. List or Search Apps —** `GET https://api.eccompass.ai/public/api/v1/apps`
+
+```bash
+curl -H "APEX_TOKEN: $APEX_TOKEN" \
+  "https://api.eccompass.ai/public/api/v1/apps?keyword=klaviyo&page=1&size=10"
+```
+
+`category` or `keyword` is required. `page` starts at 1. Keyword search needs at least one word of 3+ characters. Use the returned `id` with `app-detail` and `app-history`.
+
+### **7. App Detail —** `GET https://api.eccompass.ai/public/api/v1/apps/{appId}`
+
+```bash
+curl -H "APEX_TOKEN: $APEX_TOKEN" https://api.eccompass.ai/public/api/v1/apps/klaviyo-email-marketing
+```
+
+Returns description, pricing, rating, installs and vendor for one app.
+
+### **8. App Install History —** `GET https://api.eccompass.ai/public/api/v1/apps/{appId}/install-history`
+
+```bash
+curl -H "APEX_TOKEN: $APEX_TOKEN" \
+  https://api.eccompass.ai/public/api/v1/apps/klaviyo-email-marketing/install-history
+```
+
+Returns monthly install counts, oldest month first.
+
+### **9. LinkedIn Contacts —** `GET https://api.eccompass.ai/public/api/v1/contacts/{domain}`
 
 ```bash
 curl -H "APEX_TOKEN: $APEX_TOKEN" https://api.eccompass.ai/public/api/v1/contacts/ooni.com
@@ -298,7 +342,7 @@ curl -H "APEX_TOKEN: $APEX_TOKEN" https://api.eccompass.ai/public/api/v1/contact
 
 Returns verified LinkedIn contacts for a domain's company: name, position, email, and `sourcePage` (LinkedIn page URL). Use for lead generation, decision-maker lookup, or outreach. An empty list also means the domain was not found — confirm with `domain` before saying the company has no contacts.
 
-### **6. Usage —** `GET https://api.eccompass.ai/public/api/v1/usage`
+### **10. Usage —** `GET https://api.eccompass.ai/public/api/v1/usage`
 
 ```bash
 curl -H "APEX_TOKEN: $APEX_TOKEN" https://api.eccompass.ai/public/api/v1/usage

@@ -10,16 +10,22 @@ Usage:
   python3 query.py domain ooni.com
   python3 query.py historical ooni.com
   python3 query.py apps ooni.com
+  python3 query.py app-categories
+  python3 query.py app-list --category "Email Marketing"
+  python3 query.py app-list --keyword klaviyo
+  python3 query.py app-detail klaviyo-email-marketing
+  python3 query.py app-history klaviyo-email-marketing
   python3 query.py contacts ooni.com
   python3 query.py usage
   python3 query.py configure <token>
 
 Every call except `usage` spends AI credits:
-  search = 1 credit + 1 per 10 records returned; domain / historical / apps / contacts = 1 credit.
-  The same command for the same domain is charged once per 24 hours; empty results are free.
+  search / app-list = 1 credit + 1 per 10 records returned;
+  domain / historical / apps / contacts / app-categories / app-detail / app-history = 1 credit.
+  The same command for the same domain or app is charged once per 24 hours; empty results are free.
 """
 
-__version__ = "1.3.1"
+__version__ = "1.4.0"
 __platform__ = "github"
 
 import os
@@ -363,6 +369,142 @@ def cmd_contacts(args):
     print()
 
 
+def cmd_app_categories(args):
+    resp = api_request("GET", "/public/api/v1/apps/categories")
+
+    if not resp.get("success"):
+        print(f"API error: {resp.get('message', 'Unknown error')}", file=sys.stderr)
+        sys.exit(1)
+
+    if args.json:
+        print(json.dumps(resp, indent=2, ensure_ascii=False, default=str))
+        return
+
+    categories = resp.get("data") or []
+    print(f"\nApp Categories | {resp.get('total', len(categories))} categories\n")
+    print(f"{'#':<4} {'Category':<40} {'Apps':<10}")
+    print("-" * 56)
+    for i, item in enumerate(categories, 1):
+        name = (item.get("category") or "")[:39]
+        count = fmt_num(item.get("appsCount"))
+        print(f"{i:<4} {name:<40} {count:<10}")
+    if not categories:
+        print("  No categories found.")
+    print()
+
+
+def cmd_app_list(args):
+    if not args.category and not args.keyword:
+        print("Error: provide --category, --keyword, or both.", file=sys.stderr)
+        sys.exit(1)
+    if args.estimate:
+        print(f"Estimated cost: up to {estimate_search_cost(args.size)} credits for page {args.page} "
+              f"(size {args.size}); 0 if nothing matches. Plan limits may reduce size — run `usage` to check.")
+        return
+
+    params = {"page": args.page, "size": args.size}
+    if args.category:
+        params["category"] = args.category
+    if args.keyword:
+        params["keyword"] = args.keyword
+    query = urllib.parse.urlencode(params)
+    resp = api_request("GET", f"/public/api/v1/apps?{query}")
+
+    if not resp.get("success"):
+        print(f"API error: {resp.get('message', 'Unknown error')}", file=sys.stderr)
+        sys.exit(1)
+
+    if args.json:
+        print(json.dumps(resp, indent=2, ensure_ascii=False, default=str))
+        return
+
+    data = resp.get("data") or {}
+    records = data.get("records") or []
+    total = data.get("total", 0)
+    page = data.get("page", args.page)
+    size = data.get("size") or args.size
+    total_pages = max(1, math.ceil(total / size)) if size else 1
+
+    label_parts = []
+    if args.keyword:
+        label_parts.append(f"keyword='{args.keyword}'")
+    if args.category:
+        label_parts.append(f"category='{args.category}'")
+    print(f"\nApps: {' | '.join(label_parts)} | {total} results | page {page}/{total_pages}\n")
+    print(f"{'#':<4} {'App ID':<32} {'Name':<28} {'Installs':<10} {'Platform':<10}")
+    print("-" * 88)
+    for i, app in enumerate(records, (page - 1) * size + 1):
+        app_id = (app.get("id") or "")[:31]
+        name = (app.get("name") or "")[:27]
+        installs = fmt_num(app.get("installs"))
+        platform = app.get("platform") or ""
+        print(f"{i:<4} {app_id:<32} {name:<28} {installs:<10} {platform:<10}")
+        developer = app.get("developer") or ""
+        if developer:
+            print(f"     Developer: {developer}")
+    if not records:
+        print("  No apps found.")
+    print()
+
+
+def cmd_app_detail(args):
+    app_id = urllib.parse.quote(args.app_id, safe="")
+    resp = api_request("GET", f"/public/api/v1/apps/{app_id}")
+
+    if not resp.get("success"):
+        print(f"API error: {resp.get('message', 'Unknown error')}", file=sys.stderr)
+        sys.exit(1)
+
+    if args.json:
+        print(json.dumps(resp, indent=2, ensure_ascii=False, default=str))
+        return
+
+    app = resp.get("data") or {}
+    print(f"\n{'=' * 64}")
+    print(f"  App:       {app.get('name', 'N/A')}")
+    print(f"  ID:        {app.get('id', 'N/A')}")
+    print(f"  Platform:  {app.get('platform', 'N/A')}  |  State: {app.get('state', 'N/A')}")
+    print(f"  Rating:    {app.get('rating', 'N/A')}  |  Reviews: {fmt_num(app.get('reviewCount'))}")
+    print(f"  Installs:  {fmt_num(app.get('installs'))}")
+    print(f"  Developer: {app.get('developer', 'N/A')}")
+    print(f"{'=' * 64}")
+    if app.get("categories"):
+        print(f"\n  Categories: {app.get('categories')}")
+    if app.get("url"):
+        print(f"  Store URL:  {app.get('url')}")
+    desc = app.get("description") or ""
+    if desc:
+        print(f"\n  Description\n  {desc[:300]}")
+    pricing = app.get("pricingText") or app.get("pricing") or ""
+    if pricing:
+        print(f"\n  Pricing\n  {str(pricing)[:300]}")
+    print()
+
+
+def cmd_app_history(args):
+    app_id = urllib.parse.quote(args.app_id, safe="")
+    resp = api_request("GET", f"/public/api/v1/apps/{app_id}/install-history")
+
+    if not resp.get("success"):
+        print(f"API error: {resp.get('message', 'Unknown error')}", file=sys.stderr)
+        sys.exit(1)
+
+    if args.json:
+        print(json.dumps(resp, indent=2, ensure_ascii=False, default=str))
+        return
+
+    data = resp.get("data") or {}
+    records = data.get("records") or []
+    print(f"\nInstall History: {data.get('appId', args.app_id)} | {data.get('total', len(records))} months\n")
+    print(f"{'Month':<12} {'Installs':<12} {'Name'}")
+    print("-" * 48)
+    for row in records:
+        print(f"{str(row.get('weekMonth') or ''):<12} {fmt_num(row.get('installs')):<12} {row.get('name') or ''}")
+    if not records:
+        print("  No install history found.")
+    print()
+
+
 def cmd_usage(args):
     resp = api_request("GET", "/public/api/v1/usage", show_credits=False)
 
@@ -395,8 +537,8 @@ def cmd_usage(args):
         if str(c.get("endpoint", "")).startswith("site-"):
             continue
         unit = f" + {c.get('perUnitCost')} per {c.get('unitSize')} records" if c.get("perUnitCost") else ""
-        dedupe = f" (same domain free for {c.get('dedupeHours')}h)" if c.get("dedupeHours") else ""
-        print(f"  {c.get('endpoint'):<16} {c.get('baseCost')}{unit}{dedupe}")
+        dedupe = f" (same lookup free for {c.get('dedupeHours')}h)" if c.get("dedupeHours") else ""
+        print(f"  {c.get('endpoint'):<18} {c.get('baseCost')}{unit}{dedupe}")
     print("  usage            free")
     print()
 
@@ -540,6 +682,27 @@ def main():
     p_apps.add_argument("domain", help="Domain name, e.g. ooni.com")
     p_apps.add_argument("--json", action="store_true", help="Output raw JSON response")
 
+    p_app_cats = sub.add_parser("app-categories", help="List app-store categories")
+    p_app_cats.add_argument("--json", action="store_true", help="Output raw JSON response")
+
+    p_app_list = sub.add_parser("app-list", help="List or search apps by category or keyword")
+    p_app_list.add_argument("--category", help="Category name from app-categories")
+    p_app_list.add_argument("--keyword", help="Full-text search on app name and description")
+    p_app_list.add_argument("--page", type=int, default=1, help="Page number (default: 1)")
+    p_app_list.add_argument("--size", type=int, default=10,
+                            help="Results per page (default: 10, capped by your plan). Cost: 1 credit + 1 per 10 records")
+    p_app_list.add_argument("--estimate", action="store_true",
+                            help="Print the maximum credit cost without calling the API")
+    p_app_list.add_argument("--json", action="store_true", help="Output raw JSON response")
+
+    p_app_detail = sub.add_parser("app-detail", help="Get app analytics for one app ID")
+    p_app_detail.add_argument("app_id", help="App ID, e.g. klaviyo-email-marketing")
+    p_app_detail.add_argument("--json", action="store_true", help="Output raw JSON response")
+
+    p_app_history = sub.add_parser("app-history", help="Get monthly install history for one app")
+    p_app_history.add_argument("app_id", help="App ID, e.g. klaviyo-email-marketing")
+    p_app_history.add_argument("--json", action="store_true", help="Output raw JSON response")
+
     p_contacts = sub.add_parser("contacts", help="Get LinkedIn contacts for a domain")
     p_contacts.add_argument("domain", help="Domain name, e.g. ooni.com")
     p_contacts.add_argument("--json", action="store_true", help="Output raw JSON response")
@@ -557,6 +720,9 @@ def main():
         return
     if args.cmd == "search" and args.estimate:
         cmd_search(args)
+        return
+    if args.cmd == "app-list" and args.estimate:
+        cmd_app_list(args)
         return
 
     if not TOKEN:
@@ -576,6 +742,14 @@ def main():
         cmd_historical(args)
     elif args.cmd == "apps":
         cmd_installed_apps(args)
+    elif args.cmd == "app-categories":
+        cmd_app_categories(args)
+    elif args.cmd == "app-list":
+        cmd_app_list(args)
+    elif args.cmd == "app-detail":
+        cmd_app_detail(args)
+    elif args.cmd == "app-history":
+        cmd_app_history(args)
     elif args.cmd == "contacts":
         cmd_contacts(args)
     elif args.cmd == "usage":
